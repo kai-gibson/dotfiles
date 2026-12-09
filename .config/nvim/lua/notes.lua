@@ -6,11 +6,19 @@ local notes = { root = root }
 
 -- Sync ------------------------------------------------------------------------
 
+-- In the background, then reloads any open notes it changed
+local pulling = false
 local function pull()
-  if not sync then return end
+  if not sync or pulling then return end
+  pulling = true
   local command = { 'git', 'pull', '--rebase', '--autostash', '--quiet' }
-  local result = vim.system(command, { cwd = root, text = true }):wait(10000)
-  if result.code ~= 0 then vim.notify('Notes: pull failed\n' .. (result.stderr or ''), vim.log.levels.WARN) end
+  vim.system(command, { cwd = root, text = true }, function(result)
+    vim.schedule(function()
+      pulling = false
+      if result.code ~= 0 then vim.notify('Notes: pull failed\n' .. (result.stderr or ''), vim.log.levels.WARN) end
+      vim.cmd.checktime()
+    end)
+  end)
 end
 
 -- Commits before pulling, so a clash stops as a normal git conflict and nothing is pushed
