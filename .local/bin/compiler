@@ -14,7 +14,9 @@ shift # remove filename arg
 dir=${file%/*}
 base="${file%.*}"
 ext="${file##*.}"
-cxx_args="-fsanitize=address,undefined,leak -O0 -g3 -pthread -gdwarf-4 -DLinux -fPIC -Wno-deprecated -pipe -fno-elide-type -fdiagnostics-show-template-tree -Wall -Werror -Wextra -Wpedantic -Wvla -Wextra-semi -Wnull-dereference -Wswitch-enum -fvar-tracking-assignments -Wduplicated-cond -Wduplicated-branches -rdynamic -Wsuggest-override -MMD -MP"
+cxx_args="-O0 -g3 -pthread -gdwarf-4 -DLinux -fPIC -Wno-deprecated -pipe -fno-elide-type -fdiagnostics-show-template-tree -Wall -Werror -Wextra -Wpedantic -Wvla -Wextra-semi -Wnull-dereference -Wswitch-enum -rdynamic -Wsuggest-override -MMD -MP"
+# AddressSanitizer hangs on macOS
+[ "$(uname)" = Darwin ] || cxx_args="$cxx_args -fsanitize=address"
 
 cd "$dir" || exit 1
 
@@ -34,20 +36,10 @@ case "$ext" in
 	# Try to keep these cases in alphabetical order.
 	[0-9]) preconv "$file" | refer -PS -e | groff -mandoc -T pdf > "$base".pdf ;;
 	c) cc "$file" -o "$base" && "$base" ;;
-	cpp|cxx) 
-    if [ -e "CMakeLists.txt" ]; then
-      dirname=$(basename $(dirname "$file"))
-
-      cmake --build build && ./build/"$dirname"
-    else
-        g++ "$@" $cxx_args "$file" -o "$base" && "$base"
-    fi
-    #g++ "$@" $cxx_args "$file" -o "$base" && "$base" 
-    ;;
+	cpp|cxx) g++ "$@" $cxx_args "$file" -o "$base" && "$base" ;;
 	#cpp|cxx) g++ "$@" "${cxx_args[@]}" "$file" -o "$base" && "$base" ;;
 	cs) mcs "$file" && mono "$base".exe ;;
 	go) go run "$file" ;;
-	h) sudo make install ;;
 	java) javac -d classes "$file" && java -cp classes "${1%.*}" ;;
 	m) octave "$file" ;;
 	md)	if  [ -x "$(command -v lowdown)" ]; then
@@ -60,16 +52,20 @@ case "$ext" in
 	mom) preconv "$file" | refer -PS -e | groff -mom -kept -T pdf > "$base".pdf ;;
 	ms) preconv "$file" | refer -PS -e | groff -me -ms -kept -T pdf > "$base".pdf ;;
 	org) emacs "$file" --batch -u "$USER" -f org-latex-export-to-pdf ;;
-	py) python "$file" ;;
+	py) uv run "$file" ;;
 	[rR]md) Rscript -e "rmarkdown::render('$file', quiet=TRUE)" ;;
-	rs) cargo run ;;
+	rs) rustc "$file" -o "$base" && "$base" ;;
 	sass) sassc -a "$file" "$base".css ;;
 	scad) openscad -o "$base".stl "$file" ;;
 	sent) setsid -f sent "$file" 2>/dev/null ;;
-	c3) c3c run ;;
-	odin) odin run . -debug;;
+	c3) c3c compile-run "$file" ;;
+	odin) odin run "$file" -file -debug ;;
 	tex) textype "$file" ;;
-    lisp|cl|lsp) sbcl --script "$file";;
-  zig) zig build run;;
+	lisp|cl|lsp) sbcl --script "$file" ;;
+	zig) zig run "$file" ;;
+	ml) ocaml "$file" ;;
+	hs) runghc "$file" ;;
+	ex|exs) elixir "$file" ;;
+	ts) node "$file" ;;
 	*) sed -n '/^#!/s/^#!//p; q' "$file" | xargs -r -I % "$file" ;;
 esac

@@ -1,28 +1,28 @@
-# Homebrew lives in /opt/homebrew on Apple Silicon, /usr/local on Intel Macs. Unset on Linux
+# Homebrew: /opt/homebrew on Apple Silicon, /usr/local on Intel
 if [[ $OSTYPE == darwin* ]]; then BREW=/opt/homebrew; [[ -d $BREW ]] || BREW=/usr/local; fi
 
-# Sources the first file that exists. Plugins live in different places on Homebrew and Arch
+# Plugins live in different places on Homebrew and Arch
 source_first() { local f; for f; do [[ -r $f ]] && { . "$f"; return; }; done; }
 
-PROMPT='%F{10}%n%f@%m %F{blue}%1~%f %F{10}~>%f '   # git branch lives in the tmux bar
+PROMPT='%F{10}%n%f@%m %F{blue}%1~%f %F{10}~>%f '   # branch is in the tmux bar
 
 # History in cache directory:
 HISTSIZE=10000
 SAVEHIST=10000
 HISTFILE=~/.cache/zshhistory
 setopt appendhistory
-HISTORY_IGNORE='(*debugpy/launcher*)'   # don't save debugger launch commands
-setopt HIST_IGNORE_ALL_DUPS             # keep only the latest copy of a repeated command
-setopt HIST_IGNORE_SPACE                # a command starting with a space isn't saved
+HISTORY_IGNORE='(*debugpy/launcher*)'
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_IGNORE_SPACE
 setopt NO_BEEP
 
 # Emacs keybindings
 bindkey -e
 
-# Word motions (alt-backspace, alt-f/b) stop at punctuation
+# Alt-backspace stops at punctuation
 WORDCHARS='_.'
 
-# y: open yazi, and stay in the folder you quit in
+# yazi, cd to where you quit
 function y() {
 	local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
 	command yazi "$@" --cwd-file="$tmp"
@@ -32,7 +32,7 @@ function y() {
 }
 
 # Aliases
-# eza as ls. Real ls is still there as \ls (scripts aren't affected, aliases are interactive only)
+# Real ls is \ls
 if (( $+commands[eza] )); then
   alias ls='eza --icons=always --group-directories-first'
   alias ll='eza -l --git --group-directories-first --icons=always'
@@ -54,36 +54,43 @@ alias cpp='cd ~/Documents/cpp/small_projects/'
 export PATH=$PATH:~/.local/bin
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
-# New Ghostty window: attach to the last tmux session, or start one. Detach (prefix d) drops back to plain zsh
+# Ghostty opens into tmux
 [[ $TERM_PROGRAM == ghostty && -z $TMUX ]] && { tmux attach 2>/dev/null || tmux new; }
 
 export EDITOR='nvim'
 export HUSHLOGIN=1
 
 # Completion
-[[ -n $BREW ]] && fpath=($BREW/share/zsh/site-functions $fpath)   # brew tools' completions (gh, docker, rg, fnm...)
+[[ -n $BREW ]] && fpath=($BREW/share/zsh/site-functions $fpath)   # brew completions
 zmodload zsh/complist
 autoload -Uz compinit && compinit
-zstyle ':completion:*' completer _complete                    # was _complete _ignored (2x the work)
-zstyle ':completion:*' matcher-list '' 'm:{a-zA-Z}={A-Za-z}'  # exact, then case-insensitive (was 4 passes)
-zstyle ':completion:*' menu no                                # fzf-tab draws the menu instead
-zstyle ':completion:*' list-colors ''                         # coloured file lists
-zstyle ':completion:*' group-name ''                          # group by type (branches, files, ...)
-zstyle ':completion:*:descriptions' format '[%d]'             # group labels (fzf-tab ignores colours here)
+zstyle ':completion:*' completer _complete
+zstyle ':completion:*' matcher-list '' 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' menu no
+zstyle ':completion:*' list-colors ''
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':completion:*:warnings' format '%F{yellow}-- no matches --%f'
-zstyle ':completion:*:git-checkout:*' sort false             # keep git's order (recent branches first)
+zstyle ':completion:*:git-checkout:*' sort false             # recent branches first
 
-# fzf keys: Ctrl-R fuzzy history, Ctrl-T fuzzy file picker, Alt-C fuzzy cd
+# fzf keys: Ctrl-R history, Ctrl-T files, Alt-C cd
 (( $+commands[fzf] )) && source <(fzf --zsh)
+# fd skips gitignored files, bat and eza preview
+if (( $+commands[fd] )); then
+  export FZF_CTRL_T_COMMAND='fd --type f --hidden --exclude .git'
+  export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+fi
+(( $+commands[bat] )) && export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:300 {}'"
+(( $+commands[eza] )) && export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always --icons=always {}'"
 
-# fzf-tab: Tab opens fzf. Must load after compinit, before autosuggestions/highlighting
-source_first ~/.local/share/zsh/fzf-tab/fzf-tab.plugin.zsh   # git clone https://github.com/Aloxaf/fzf-tab ~/.local/share/zsh/fzf-tab
-zstyle ':fzf-tab:*' switch-group '<' '>'                     # < and > jump between groups (branches, files...)
+# fzf-tab: after compinit, before the plugins below
+source_first ~/.local/share/zsh/fzf-tab/fzf-tab.plugin.zsh   # git clone https://github.com/Aloxaf/fzf-tab
+zstyle ':fzf-tab:*' switch-group '<' '>'
 
-# Grey ghost text from history as you type. Right arrow accepts, alt-f accepts one word
+# Suggestions from history
 source_first $BREW/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
   /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-# Colours the command line as you type (red = command not found)
+# Syntax highlighting
 source_first $BREW/opt/zsh-fast-syntax-highlighting/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh \
   /usr/share/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
 
@@ -91,14 +98,14 @@ export PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"
 
 [ -f "$HOME/.ghcup/env" ] && . "$HOME/.ghcup/env" # ghcup-env
 
-# Ctrl-G opens lazygit from the prompt. Same config path on macOS and Linux
+# Ctrl-G: lazygit
 export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml"
 lazygit-widget() { lazygit </dev/tty; zle reset-prompt }
 zle -N lazygit-widget
 bindkey '^G' lazygit-widget
 
-# Machine/work-specific settings live in ~/.zshrc.local, which is never committed
+# Machine-specific settings, not committed
 [ -f "$HOME/.zshrc.local" ] && . "$HOME/.zshrc.local"
 
-# zoxide: cd learns your folders. `cd foh` jumps to the best match, `cdi` picks with fzf. Keep at end of file
+# zoxide as cd. Keep last
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh --cmd cd)"
