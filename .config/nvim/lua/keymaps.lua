@@ -4,6 +4,7 @@ local gitsigns = require('gitsigns')
 local telescope = require('telescope.builtin')
 local git = require('git')
 local debugging = require('debugging')
+local notes = require('notes')
 
 -- Key hints along the bottom
 require('which-key').setup({
@@ -14,6 +15,7 @@ require('which-key').setup({
 require('which-key').add({
   { '<leader>v', group = 'git' },
   { '<leader>d', group = 'debug' },
+  { '<leader>z', group = 'notes' },
 })
 
 -- Editing ---------------------------------------------------------------------
@@ -75,6 +77,16 @@ map('n', '<leader>p', telescope.find_files, { desc = 'Find file' })
 map('n', '<leader>g', telescope.live_grep, { desc = 'Search text' })
 map('n', '<leader>b', telescope.buffers, { desc = 'Open buffers' })
 map('n', '<leader>f', require('oil').open, { desc = 'Files (oil)' })
+
+-- Notes -----------------------------------------------------------------------
+
+map('n', '<leader>zd', notes.diary, { desc = "Today's diary" })
+map('n', '<leader>zn', notes.new_note, { desc = 'New note' })
+map('n', '<leader>zl', notes.follow_link, { desc = 'Follow or create linked note' })
+map('n', '<leader>zt', notes.todo, { desc = 'TODO' })
+map('n', '<leader>zT', notes.backburner, { desc = 'Backburner TODO' })
+map('n', '<leader>zf', notes.find, { desc = 'Find note' })
+map('n', '<leader>zg', notes.search, { desc = 'Search notes' })
 
 -- Git -------------------------------------------------------------------------
 
