@@ -1,192 +1,111 @@
-# Enable colors and change prompt:
-autoload -U colors && colors
+# Homebrew: /opt/homebrew on Apple Silicon, /usr/local on Intel
+if [[ $OSTYPE == darwin* ]]; then BREW=/opt/homebrew; [[ -d $BREW ]] || BREW=/usr/local; fi
 
-parse_git_branch() {
-    git branch 2> /dev/null | sed -e '/^[^*]/d' -e 's/* \(.*\)/ (\1)/'
-}
+# Plugins live in different places on Homebrew and Arch
+source_first() { local f; for f; do [[ -r $f ]] && { . "$f"; return; }; done; }
 
-setopt PROMPT_SUBST
-# Old
-#PROMPT="%F{10}%n%f@%m %{%F{blue}%}%1~%{%F{green}%}$(parse_git_branch)%{%F{none}%} %F{10}~%f> "
-PROMPT="%F{10}%n%f@%m %{%F{blue}%}%1~%{%F{green}%}$(parse_git_branch)%{%F{none}%} ~> "
-
-# Custom Variables
-EDITOR=nvim
-BROWSER=brave
+PROMPT='%F{10}%n%f@%m %F{blue}%1~%f %F{10}~>%f '   # branch is in the tmux bar
 
 # History in cache directory:
 HISTSIZE=10000
 SAVEHIST=10000
 HISTFILE=~/.cache/zshhistory
 setopt appendhistory
+HISTORY_IGNORE='(*debugpy/launcher*)'
+setopt HIST_IGNORE_ALL_DUPS
+setopt HIST_IGNORE_SPACE
 setopt NO_BEEP
-
-## Basic auto/tab complete:
-#autoload -U compinit zstyle ':completion:*'  matcher-list 'm:{a-z}={A-Z}'
-#zmodload zsh/complist
-#compinit
-#_comp_options+=(globdots)               # Include hidden files.
-#
-## Custom ZSH Binds
-#bindkey '^ ' autosuggest-accept
 
 # Emacs keybindings
 bindkey -e
 
-# Load plugins
-source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh 2>/dev/null
-source /usr/share/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh 2>/dev/null
-source /home/kai/.config/scripts/lfcd.sh
-[ -f "/home/kai/.ghcup/env" ] && source "/home/kai/.ghcup/env" # ghcup-env
-#source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh 2>/dev/null
-#source /usr/share/zsh/plugins/zsh-history-substring-search/zsh-history-substring-search.zsh 2>/dev/null
-#source ~/emsdk/emsdk_env.sh --build=Release
+# Alt-backspace stops at punctuation
+WORDCHARS='_.'
 
-# Custom functions
-# lfcd () {
-#     tmp="$(mktemp)"
-#     # `command` is needed in case `lfcd` is aliased to `lf`
-#     command lfub -last-dir-path="$tmp" "$@"
-#     if [ -f "$tmp" ]; then
-#         dir="$(cat "$tmp")"
-#         rm -f "$tmp"
-#         if [ -d "$dir" ]; then
-#             if [ "$dir" != "$(pwd)" ]; then
-#                 cd "$dir"
-#             fi
-#         fi
-#     fi
-# }
+# yazi, cd to where you quit
+function y() {
+	local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
+	command yazi "$@" --cwd-file="$tmp"
+	IFS= read -r -d '' cwd < "$tmp"
+	[ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd" || builtin true
+	command rm -f -- "$tmp"
+}
 
 # Aliases
-alias ls="ls -hN --color=auto --group-directories-first"
+# Real ls is \ls
+if (( $+commands[eza] )); then
+  alias ls='eza --icons=always --group-directories-first'
+  alias ll='eza -l --git --group-directories-first --icons=always'
+  alias la='eza -la --git --group-directories-first --icons=always'
+  alias lt='eza -T --git-ignore --icons=always'
+fi
 alias grep="grep --color=auto"
 alias diff="diff --color=auto"
-#alias vim="nvim"
+alias vim="nvim"
 alias rmm="/usr/bin/env rm"
 alias rm="trash"
-alias cp="cp"
-alias mv="mv"
-alias mkdir="mkdir"
-alias hardrm="bleachbit --shred"
-alias screenSwap="sh /home/kai/.config/scripts/screenSwap.sh"
-alias hibernate="systemctl hibernate"
-alias pac="paru"
-alias vx="vim ~/.local/share/pac/pkgList"
-alias sys="sudo systemctl"
-#alias bright="xrandr --output eDP-1 --brightness"
-alias lf=lfcd
 alias weather="curl wttr.in"
 alias config='/usr/bin/env git --git-dir=$HOME/.dotfiles/ --work-tree=$HOME'
 alias lazyconfig="lazygit --git-dir=$HOME/.dotfiles --work-tree=$HOME"
 alias calc="noglob calc"
-# This could be optimised, might replace cbatticon with it
-alias batt='upower -i /org/freedesktop/UPower/devices/battery_BAT0 | grep -oP "percentage: +\K.*"'
-alias batt_more='upower -i /org/freedesktop/UPower/devices/battery_BAT0'
 alias cpp='cd ~/Documents/cpp/small_projects/'
 
 # Path
 export PATH=$PATH:~/.local/bin
-#export PATH=$PATH:~/.local/share
-export PATH=$PATH:~/.cargo/bin
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
-# Autostart custom tmux session on launch
-sh /home/kai/.config/scripts/tmuxStart.sh
+# Ghostty opens into tmux
+[[ $TERM_PROGRAM == ghostty && -z $TMUX ]] && { tmux attach 2>/dev/null || tmux new; }
 
-# Set default editor
 export EDITOR='nvim'
+export HUSHLOGIN=1
 
-# This is the list for lf icons:
-export LF_ICONS="di=:\
-fi=:\
-tw=:\
-ow=:\
-ln=:\
-or=❌:\
-ex=:⌖\
-*.txt=:\
-*.mom=:\
-*.me=:\
-*.ms=:\
-*.png=:\
-*.webp=:\
-*.ico=:\
-*.jpg=:\
-*.jpe=:\
-*.jpeg=:\
-*.gif=:\
-*.svg=:\
-*.tif=:\
-*.tiff=:\
-*.xcf=🖌:\
-*.html=󰇧:\
-*.xml=:\
-*.gpg=🔒:\
-*.css=:\
-*.pdf=:\
-*.djvu=:\
-*.epub=:\
-*.csv=:\
-*.xlsx=:\
-*.tex=:\
-*.md=:\
-*.r=:\
-*.R=:\
-*.rmd=:\
-*.Rmd=:\
-*.m=:\
-*.mp3=🎵:\
-*.opus=🎵:\
-*.ogg=🎵:\
-*.m4a=🎵:\
-*.flac=🎵:\
-*.wav=🎵:\
-*.mkv=󰎁:\
-*.mp4=🎵:\
-*.webm=󰎁:\
-*.mpeg=󰎁:\
-*.avi=󰎁:\
-*.mov=󰎁:\
-*.mpg=󰎁:\
-*.wmv=󰎁:\
-*.m4b=󰎁:\
-*.flv=󰎁:\
-*.zip=:\
-*.rar=:\
-*.7z=:\
-*.tar.gz=:\
-*.1=ℹ:\
-*.nfo=ℹ:\
-*.info=ℹ:\
-*.log=:\
-*.iso=󰗮:\
-*.img=󰗮:\
-*.bib=:\
-*.ged=:\
-*.part=󰋔:\
-*.torrent=󰍇:\
-*.jar=♨:\
-*.java=♨:\
-"
+# Completion
+[[ -n $BREW ]] && fpath=($BREW/share/zsh/site-functions $fpath)   # brew completions
+zmodload zsh/complist
+autoload -Uz compinit && compinit
+zstyle ':completion:*' completer _complete
+zstyle ':completion:*' matcher-list '' 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' menu no
+zstyle ':completion:*' list-colors ''
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':completion:*:warnings' format '%F{yellow}-- no matches --%f'
+zstyle ':completion:*:git-checkout:*' sort false             # recent branches first
 
-# The following lines were added by compinstall
+# fzf keys: Ctrl-R history, Ctrl-T files, Alt-C cd
+(( $+commands[fzf] )) && source <(fzf --zsh)
+# fd skips gitignored files, bat and eza preview
+if (( $+commands[fd] )); then
+  export FZF_CTRL_T_COMMAND='fd --type f --hidden --exclude .git'
+  export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+fi
+(( $+commands[bat] )) && export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:300 {}'"
+(( $+commands[eza] )) && export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always --icons=always {}'"
 
-zstyle ':completion:*' completer _complete _ignored
-zstyle ':completion:*' matcher-list '' 'm:{[:lower:]}={[:upper:]}' 'm:{[:lower:][:upper:]}={[:upper:][:lower:]}' 'r:|[._-]=** r:|=**'
-zstyle :compinstall filename '/home/kai/.zshrc'
+# fzf-tab: after compinit, before the plugins below
+source_first ~/.local/share/zsh/fzf-tab/fzf-tab.plugin.zsh   # git clone https://github.com/Aloxaf/fzf-tab
+zstyle ':fzf-tab:*' switch-group '<' '>'
 
-autoload -Uz compinit
-compinit
+# Suggestions from history
+source_first $BREW/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+# Syntax highlighting
+source_first $BREW/opt/zsh-fast-syntax-highlighting/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh \
+  /usr/share/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
 
-QT_QPA_PLATFORMTHEME=qt6ct
-## End of lines added by compinstall
-#
-#
-#
-#
-#
-#
-#
-#
-#
+export PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"
 
+[ -f "$HOME/.ghcup/env" ] && . "$HOME/.ghcup/env" # ghcup-env
+
+# Ctrl-G: lazygit
+export LG_CONFIG_FILE="$HOME/.config/lazygit/config.yml"
+lazygit-widget() { lazygit </dev/tty; zle reset-prompt }
+zle -N lazygit-widget
+bindkey '^G' lazygit-widget
+
+# Machine-specific settings, not committed
+[ -f "$HOME/.zshrc.local" ] && . "$HOME/.zshrc.local"
+
+# zoxide as cd. Keep last
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh --cmd cd)"

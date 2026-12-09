@@ -1,0 +1,14 @@
+[flavor]
+dark = "kanagawa"
+
+# Kanagawa flavor turns these off; restore yazi's default rounded ends
+[status]
+sep_left  = { open = "", close = "" }
+sep_right = { open = "", close = "" }
+
+[tabs]
+sep_inner = { open = "", close = "" }
+sep_outer = { open = "", close = "" }
+
+[indicator]
+padding = { open = "", close = "" }   # rounded ends on the highlighted file row

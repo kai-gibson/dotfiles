@@ -1,0 +1,7 @@
+[plugin]
+deps = []
+
+[[flavor.deps]]
+use = "dangooddd/kanagawa"
+rev = "cd5d437"
+hash = "aef55ec001a4bed3321a1d944cc85dcc"
