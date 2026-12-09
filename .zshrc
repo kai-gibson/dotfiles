@@ -1,3 +1,6 @@
+# Machine-specific settings, not committed
+[ -f "$HOME/.zshrc.local" ] && . "$HOME/.zshrc.local"
+
 # Homebrew: /opt/homebrew on Apple Silicon, /usr/local on Intel
 if [[ $OSTYPE == darwin* ]]; then BREW=/opt/homebrew; [[ -d $BREW ]] || BREW=/usr/local; fi
 # MacPorts. Set here as well as .zprofile, which the dotfiles overwrite
@@ -109,8 +112,6 @@ lazygit-widget() { lazygit </dev/tty; zle reset-prompt }
 zle -N lazygit-widget
 bindkey '^G' lazygit-widget
 
-# Machine-specific settings, not committed
-[ -f "$HOME/.zshrc.local" ] && . "$HOME/.zshrc.local"
 
 # zoxide as cd. Keep last
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh --cmd cd)"
