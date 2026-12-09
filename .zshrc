@@ -1,7 +1,9 @@
 # Homebrew: /opt/homebrew on Apple Silicon, /usr/local on Intel
 if [[ $OSTYPE == darwin* ]]; then BREW=/opt/homebrew; [[ -d $BREW ]] || BREW=/usr/local; fi
+# MacPorts. Set here as well as .zprofile, which the dotfiles overwrite
+[[ -d /opt/local/bin ]] && export PATH="/opt/local/bin:/opt/local/sbin:$PATH"
 
-# Plugins live in different places on Homebrew and Arch
+# Plugins: a git clone in ~/.local/share/zsh, else Homebrew or Arch
 source_first() { local f; for f; do [[ -r $f ]] && { . "$f"; return; }; done; }
 
 PROMPT='%F{10}%n%f@%m %F{blue}%1~%f %F{10}~>%f '   # branch is in the tmux bar
@@ -62,6 +64,7 @@ export HUSHLOGIN=1
 
 # Completion
 [[ -n $BREW ]] && fpath=($BREW/share/zsh/site-functions $fpath)   # brew completions
+[[ -d /opt/local/share/zsh/site-functions ]] && fpath=(/opt/local/share/zsh/site-functions $fpath)
 zmodload zsh/complist
 autoload -Uz compinit && compinit
 zstyle ':completion:*' completer _complete
@@ -88,10 +91,12 @@ source_first ~/.local/share/zsh/fzf-tab/fzf-tab.plugin.zsh   # git clone https:/
 zstyle ':fzf-tab:*' switch-group '<' '>'
 
 # Suggestions from history
-source_first $BREW/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+source_first ~/.local/share/zsh/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  $BREW/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
   /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 # Syntax highlighting
-source_first $BREW/opt/zsh-fast-syntax-highlighting/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh \
+source_first ~/.local/share/zsh/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh \
+  $BREW/opt/zsh-fast-syntax-highlighting/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh \
   /usr/share/zsh/plugins/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
 
 export PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"
