@@ -54,24 +54,24 @@ require('blink.cmp').setup({
 -- Formatting ------------------------------------------------------------------
 
 -- Remove unused imports and sort them, before formatting
-local function organise_imports(buffer)
-  for _, kind in ipairs({ 'source.removeUnusedImports', 'source.organizeImports' }) do
-    for _, client in ipairs(vim.lsp.get_clients({ bufnr = buffer, method = 'textDocument/codeAction' })) do
-      local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
-      params.context = { only = { kind }, diagnostics = {} }
-      local response = client:request_sync('textDocument/codeAction', params, 1000, buffer)
-      for _, action in ipairs(response and response.result or {}) do
-        -- ruff only sends the edit when asked
-        if not action.edit and client:supports_method('codeAction/resolve') then
-          local resolved = client:request_sync('codeAction/resolve', action, 1000, buffer)
-          action = resolved and resolved.result or action
-        end
-        if action.edit then vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding) end
-      end
-    end
-  end
-end
-vim.api.nvim_create_autocmd('BufWritePre', { callback = function(event) organise_imports(event.buf) end })
+--local function organise_imports(buffer)
+--  for _, kind in ipairs({ 'source.removeUnusedImports', 'source.organizeImports' }) do
+--    for _, client in ipairs(vim.lsp.get_clients({ bufnr = buffer, method = 'textDocument/codeAction' })) do
+--      local params = vim.lsp.util.make_range_params(0, client.offset_encoding)
+--      params.context = { only = { kind }, diagnostics = {} }
+--      local response = client:request_sync('textDocument/codeAction', params, 1000, buffer)
+--      for _, action in ipairs(response and response.result or {}) do
+--        -- ruff only sends the edit when asked
+--        if not action.edit and client:supports_method('codeAction/resolve') then
+--          local resolved = client:request_sync('codeAction/resolve', action, 1000, buffer)
+--          action = resolved and resolved.result or action
+--        end
+--        if action.edit then vim.lsp.util.apply_workspace_edit(action.edit, client.offset_encoding) end
+--      end
+--    end
+--  end
+--end
+--vim.api.nvim_create_autocmd('BufWritePre', { callback = function(event) organise_imports(event.buf) end })
 
 -- Format on save with the language server, unless a language sets a formatter
 require('conform').setup({
